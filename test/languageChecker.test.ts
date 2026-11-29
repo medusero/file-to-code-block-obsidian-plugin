@@ -1,43 +1,102 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, it } from "node:test";
 import { isKnownLanguage, KNOWN_LANGUAGES } from "../src/languageChecker.ts";
 
-test("debe devolver true ante la coincidencia con 'bash'", () => {
-    assert.strictEqual(isKnownLanguage("bash", ["bash", "ini"]), true);
+interface KnownLanguageCase {
+    description: string;
+    language: string;
+    knownLanguages: readonly string[];
+    expected: boolean;
+}
+
+const cases: KnownLanguageCase[] = [
+    {
+        description: "true for a match",
+        language: "bash",
+        knownLanguages: ["bash", "ini"],
+        expected: true,
+    },
+    {
+        description: "true for a match that is not in the first position",
+        language: "ini",
+        knownLanguages: ["bash", "ini"],
+        expected: true,
+    },
+    {
+        description: "true for a match, even if it is capitalized",
+        language: "Bash",
+        knownLanguages: ["bash", "ini"],
+        expected: true,
+    },
+    {
+        description: "true for a match, even if it is in all caps",
+        language: "BASH",
+        knownLanguages: ["bash", "ini"],
+        expected: true,
+    },
+    {
+        description: "true for a match, even if it is surrounded by spaces",
+        language: " bash ",
+        knownLanguages: ["bash", "ini"],
+        expected: true,
+    },
+    {
+        description: "false when the list is empty",
+        language: "bash",
+        knownLanguages: [],
+        expected: false,
+    },
+    {
+        description: "false when the language is empty",
+        language: "",
+        knownLanguages: ["bash", "ini"],
+        expected: false,
+    },
+    {
+        description: "false when the language only contains spaces",
+        language: "  ",
+        knownLanguages: ["bash", "ini"],
+        expected: false,
+    },
+    {
+        description: "false when the language is not in the list",
+        language: "klingon",
+        knownLanguages: ["bash", "ini"],
+        expected: false,
+    },
+    {
+        description: "false for an incomplete match",
+        language: "bas",
+        knownLanguages: ["bash", "ini"],
+        expected: false,
+    },
+    {
+        description: "false for a language that contains a match",
+        language: "bashx",
+        knownLanguages: ["bash", "ini"],
+        expected: false,
+    },
+    {
+        description: "false for a language with an inner space",
+        language: "ba sh",
+        knownLanguages: ["bash", "ini"],
+        expected: false,
+    },
+];
+
+describe("isKnownLanguage", () => {
+    for (const { description, language, knownLanguages, expected } of cases) {
+        it(`returns ${description}`, () => {
+            const result = isKnownLanguage(language, knownLanguages);
+            assert.strictEqual(result, expected);
+        });
+    }
 });
-test("debe devolver true ante la coincidencia con 'ini'", () => {
-    assert.strictEqual(isKnownLanguage("ini", ["bash", "ini"]), true);
-});
-test("debe devolver false ante la ausencia de 'klingon'", () => {
-    assert.strictEqual(isKnownLanguage("klingon", ["bash", "ini"]), false);
-});
-test("debe devolver true ante la coincidencia con 'bash' a pesar de las mayúsculas", () => {
-    assert.strictEqual(isKnownLanguage("Bash", ["bash", "ini"]), true);
-    assert.strictEqual(isKnownLanguage("BASH", ["bash", "ini"]), true);
-});
-test("debe devolver true ante la coincidencia con 'bash' a pesar de los espacios", () => {
-    assert.strictEqual(isKnownLanguage(" bash ", ["bash", "ini"]), true);
-});
-test("debe devolver false ante una lista vacía", () => {
-    assert.strictEqual(isKnownLanguage("bash", []), false);
-});
-test("debe devolver false ante una búsqueda vacía", () => {
-    assert.strictEqual(isKnownLanguage("", ["bash", "ini"]), false);
-});
-test("debe devolver false ante una búsqueda solo con espacios", () => {
-    assert.strictEqual(isKnownLanguage("  ", ["bash", "ini"]), false);
-});
-test("debe devolver false ante solo un prefijo conocido", () => {
-    assert.strictEqual(isKnownLanguage("bas", ["bash", "ini"]), false);
-});
-test("debe devolver false ante un texto que contiene una coincidencia", () => {
-    assert.strictEqual(isKnownLanguage("bashx", ["bash", "ini"]), false);
-});
-test("debe devolver false ante un texto con un espacio interior", () => {
-    assert.strictEqual(isKnownLanguage("ba sh", ["bash", "ini"]), false);
-});
-test("debe verificar que todas las entradas están en minúsculas y carecen de espacios", () => {
-    KNOWN_LANGUAGES.forEach((language) =>
-        assert.strictEqual(language, language.toLowerCase().trim()),
-    );
+
+describe("KNOWN_LANGUAGES", () => {
+    for (const language of KNOWN_LANGUAGES) {
+        it(`"${language}" is lowercase and has no leading or trailing spaces`, () => {
+            assert.strictEqual(language, language.toLowerCase().trim());
+        });
+    }
 });
