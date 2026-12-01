@@ -1,57 +1,84 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, it } from "node:test";
 import { extractPrismLanguages } from "../src/prismLanguages.ts";
 
-test("debe devolver undefined ante entradas que no son el objeto languages", () => {
-    assert.deepStrictEqual(extractPrismLanguages(null), undefined);
-    assert.deepStrictEqual(extractPrismLanguages(undefined), undefined);
-    assert.deepStrictEqual(extractPrismLanguages("foo"), undefined);
-});
-test("debe devolver undefined ante ausencia de objeto languages", () => {
-    assert.deepStrictEqual(extractPrismLanguages({}), undefined);
-});
-test("debe devolver undefined si languages no tiene su forma correcta", () => {
-    assert.deepStrictEqual(
-        extractPrismLanguages({ languages: null }),
-        undefined,
-    );
-    assert.deepStrictEqual(
-        extractPrismLanguages({ languages: "bash" }),
-        undefined,
-    );
-});
-test("debe devolver undefined ante un languages como array", () => {
-    assert.deepStrictEqual(
-        extractPrismLanguages({ languages: [{}] }),
-        undefined,
-    );
-});
-test("debe devolver undefined ante un languages vacío", () => {
-    assert.deepStrictEqual(extractPrismLanguages({ languages: {} }), undefined);
-});
-test("debe devolver undefined cuando solo hay claves auxiliares", () => {
-    assert.deepStrictEqual(
-        extractPrismLanguages({ languages: { extend() {} } }),
-        undefined,
-    );
-});
-test("debe devolver los códigos correctos ante un languages bien formado", () => {
-    assert.deepStrictEqual(
-        extractPrismLanguages({ languages: { bash: {}, sh: {} } }),
-        ["bash", "sh"],
-    );
-});
-test("debe devolver solo el código e ignorar las funciones", () => {
-    assert.deepStrictEqual(
-        extractPrismLanguages({
+interface ExtractPrismLanguagesCase {
+    description: string;
+    prism: unknown;
+    expected: string[] | undefined;
+}
+
+const cases: ExtractPrismLanguagesCase[] = [
+    {
+        description: "undefined for undefined",
+        prism: undefined,
+        expected: undefined,
+    },
+    {
+        description: "undefined for null",
+        prism: null,
+        expected: undefined,
+    },
+    {
+        description: "undefined when prism is not an object",
+        prism: "foo",
+        expected: undefined,
+    },
+    {
+        description: "undefined when prism has no language property",
+        prism: {},
+        expected: undefined,
+    },
+    {
+        description: "undefined when languages is null",
+        prism: { languages: null },
+        expected: undefined,
+    },
+    {
+        description: "undefined when languages is a string",
+        prism: { languages: "bash" },
+        expected: undefined,
+    },
+    {
+        description: "undefined when languages is an array",
+        prism: { languages: [{}] },
+        expected: undefined,
+    },
+    {
+        description: "undefined when languages is empty",
+        prism: { languages: {} },
+        expected: undefined,
+    },
+    {
+        description: "undefined when languages only has functions",
+        prism: { languages: { extend() {} } },
+        expected: undefined,
+    },
+    {
+        description: "the language names when every value is an object",
+        prism: { languages: { bash: {}, sh: {} } },
+        expected: ["bash", "sh"],
+    },
+    {
+        description: "only the language names, ignoring functions",
+        prism: {
             languages: { bash: {}, extend() {}, insertBefore() {}, DFS() {} },
-        }),
-        ["bash"],
-    );
-});
-test("debe devolver solo el código e ignorar valores que no son objetos", () => {
-    assert.deepStrictEqual(
-        extractPrismLanguages({ languages: { bash: {}, broken: null } }),
-        ["bash"],
-    );
+        },
+        expected: ["bash"],
+    },
+    {
+        description:
+            "only the language names, ignoring values that are not objects",
+        prism: { languages: { bash: {}, broken: null } },
+        expected: ["bash"],
+    },
+];
+
+describe("extractPrismLanguages", () => {
+    for (const { description, prism, expected } of cases) {
+        it(`returns ${description}`, () => {
+            const result = extractPrismLanguages(prism);
+            assert.deepStrictEqual(result, expected);
+        });
+    }
 });
