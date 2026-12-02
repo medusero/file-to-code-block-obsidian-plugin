@@ -1,4 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
+import { countLines } from "./lineCounter.ts";
 import { type Result, err, ok } from "./result.ts";
 
 export type FileReadError =
@@ -16,9 +17,9 @@ export async function readTextFile(
         const stats = await stat(filePath);
         if (stats.size < maxSize) {
             const content = await readFile(filePath, { encoding: "utf8" });
-            const lineCount = content.split("\n").length;
+            const lineCount = countLines(content);
             const maxLines = 1000;
-            if (lineCount < maxLines) {
+            if (lineCount <= maxLines) {
                 return ok(content);
             } else {
                 return err("TOO_MANY_LINES");

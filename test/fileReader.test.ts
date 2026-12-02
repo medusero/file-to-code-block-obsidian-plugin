@@ -5,10 +5,15 @@ import { after, before, describe, it } from "node:test";
 import { readTextFile, type FileReadError } from "../src/fileReader.ts";
 import { err, type Failure } from "../src/result.ts";
 
-interface FileReadCase {
+interface FileReadErrorCase {
     description: string;
     fileName: string;
     expected: Failure<FileReadError>;
+}
+
+interface FileReadOkCase {
+    description: string;
+    fileName: string;
 }
 
 const folder = import.meta.dirname;
@@ -17,6 +22,7 @@ const largeFileName = "large-file.txt";
 const noPermissionsFileName = "no-permission-file.txt";
 const noFileName = "no=file.txt";
 const manyLinesFileName = "many-lines-file.txt";
+const maxLinesFileName = "max-lines-file.txt";
 const dirName = "not-file";
 
 describe("readTextFile", () => {
@@ -32,6 +38,7 @@ describe("readTextFile", () => {
         await writeFile(join(folder, noPermissionsFileName), "test");
         await chmod(join(folder, noPermissionsFileName), 0o000);
         await writeFile(join(folder, manyLinesFileName), "Line\n".repeat(1001));
+        await writeFile(join(folder, maxLinesFileName), "Line\n".repeat(1000));
         await mkdir(join(folder, dirName));
     });
 
@@ -49,12 +56,15 @@ describe("readTextFile", () => {
         await unlink(join(folder, manyLinesFileName)).catch((e) => {
             console.error(e);
         });
+        await unlink(join(folder, maxLinesFileName)).catch((e) => {
+            console.error(e);
+        });
         await rm(join(folder, dirName), { recursive: true }).catch((e) => {
             console.error(e);
         });
     });
 
-    const cases: FileReadCase[] = [
+    const errorCases: FileReadErrorCase[] = [
         {
             description: "'FILE_TOO_LARGE' when the file equals or exceeds 2MB",
             fileName: largeFileName,
@@ -71,7 +81,7 @@ describe("readTextFile", () => {
             expected: err("FILE_NOT_FOUND"),
         },
         {
-            description: "'TOO_MANY_LINES' when the file has too many lines",
+            description: "'TOO_MANY_LINES' when the file has 1001 lines",
             fileName: manyLinesFileName,
             expected: err("TOO_MANY_LINES"),
         },
@@ -82,16 +92,35 @@ describe("readTextFile", () => {
         },
     ];
 
-    for (const { description, fileName, expected } of cases) {
-        it(`returns ${description}`, async () => {
-            const filePath = join(folder, fileName);
-            const result = await readTextFile(filePath);
-            assert.deepStrictEqual(result, expected);
-        });
-    }
+    const okCases: FileReadOkCase[] = [
+        {
+            description: "when the file is smaller than 2MB",
+            fileName: smallFileName,
+        },
+        {
+            description:
+                "when the file has exactly 1000 lines ending with a newline",
+            fileName: maxLinesFileName,
+        },
+    ];
 
-    it("returns ok when the file is smaller than 2MB", async () => {
-        const result = await readTextFile(join(folder, smallFileName));
-        assert.equal(result.ok, true);
+    describe("error cases", () => {
+        for (const { description, fileName, expected } of errorCases) {
+            it(`returns ${description}`, async () => {
+                const filePath = join(folder, fileName);
+                const result = await readTextFile(filePath);
+                assert.deepStrictEqual(result, expected);
+            });
+        }
+    });
+
+    describe("ok cases", () => {
+        for (const { description, fileName } of okCases) {
+            it(`returns ok ${description}`, async () => {
+                const filePath = join(folder, fileName);
+                const result = await readTextFile(filePath);
+                assert.equal(result.ok, true);
+            });
+        }
     });
 });
