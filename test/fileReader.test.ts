@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, rm, unlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { readTextFile, type FileReadError } from "../src/fileReader.ts";
@@ -16,7 +17,7 @@ interface FileReadOkCase {
     fileName: string;
 }
 
-const folder = import.meta.dirname;
+let folder = "";
 const smallFileName = "small-file.txt";
 const largeFileName = "large-file.txt";
 const noPermissionsFileName = "no-permission-file.txt";
@@ -27,6 +28,7 @@ const dirName = "not-file";
 
 describe("readTextFile", () => {
     before(async () => {
+        folder = await mkdtemp(join(tmpdir(), "ftcb-test-"));
         await writeFile(
             join(folder, smallFileName),
             Buffer.alloc(1 * 1024 * 1024),
@@ -43,25 +45,11 @@ describe("readTextFile", () => {
     });
 
     after(async () => {
-        await unlink(join(folder, smallFileName)).catch((e) => {
-            console.error(e);
-        });
-        await unlink(join(folder, largeFileName)).catch((e) => {
-            console.error(e);
-        });
-        await chmod(join(folder, noPermissionsFileName), 0o644);
-        await unlink(join(folder, noPermissionsFileName)).catch((e) => {
-            console.error(e);
-        });
-        await unlink(join(folder, manyLinesFileName)).catch((e) => {
-            console.error(e);
-        });
-        await unlink(join(folder, maxLinesFileName)).catch((e) => {
-            console.error(e);
-        });
-        await rm(join(folder, dirName), { recursive: true }).catch((e) => {
-            console.error(e);
-        });
+        if (folder) {
+            await rm(folder, { recursive: true }).catch((e) => {
+                console.error(e);
+            });
+        }
     });
 
     const errorCases: FileReadErrorCase[] = [
