@@ -64,6 +64,13 @@ const cases: LanguageMapCase[] = [
     },
     {
         description:
+            "the custom language code for the custom pattern over a known filename",
+        fileName: ".zshrc",
+        customLanguageMap: { "*.zshrc": "x" },
+        expected: "x",
+    },
+    {
+        description:
             "undefined for a filename without an extension, even if it matches a custom extension",
         fileName: "kdl",
         customLanguageMap: { "*.kdl": "kdl" },
