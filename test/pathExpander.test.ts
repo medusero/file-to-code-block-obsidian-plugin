@@ -39,6 +39,12 @@ const cases: ExpandHomePathCase[] = [
         platform: "win32",
         expected: join(homedir(), "\\.gitconfig"),
     },
+    {
+        description: "the unchanged path for a backslash after tilde on Linux",
+        inputPath: "~\\.gitconfig",
+        platform: "linux",
+        expected: "~\\.gitconfig",
+    },
 ];
 
 describe("expandHomePath", () => {
