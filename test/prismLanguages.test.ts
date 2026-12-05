@@ -67,6 +67,13 @@ const cases: ExtractPrismLanguagesCase[] = [
         expected: ["bash"],
     },
     {
+        description: "only the language names, ignoring arrays",
+        prism: {
+            languages: { bash: {}, list: [] },
+        },
+        expected: ["bash"],
+    },
+    {
         description:
             "only the language names, ignoring values that are not objects",
         prism: { languages: { bash: {}, broken: null } },
