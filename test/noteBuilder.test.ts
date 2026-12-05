@@ -34,40 +34,62 @@ const computeFenceCases: ComputeFenceCase[] = [
     },
 ];
 
-const contentText = "Sample content";
-const backticks = "```";
+const defaultContent = "Sample content";
+const defaultFence = "```";
+const contentWithBackticks =
+    "Sample content with ``2`` and ````4```` backticks";
+const longFence = "`````";
 
 const buildCodeBlockCases: BuildCodeBlockCase[] = [
     {
         description: "the code block without the trailing newline",
-        content: `${contentText}\n`,
+        content: `${defaultContent}\n`,
         language: "",
-        expected: `${backticks}\n${contentText}\n${backticks}`,
+        expected: `${defaultFence}\n${defaultContent}\n${defaultFence}`,
+    },
+    {
+        description: "the code block without the multiple trailing newlines",
+        content: `${defaultContent}\n\n\n`,
+        language: "",
+        expected: `${defaultFence}\n${defaultContent}\n${defaultFence}`,
+    },
+    {
+        description: "the code block without spaces at the end",
+        content: `${defaultContent}   `,
+        language: "",
+        expected: `${defaultFence}\n${defaultContent}\n${defaultFence}`,
     },
     {
         description:
             "the code block unchanged when there is no trailing newline",
-        content: `${contentText}`,
+        content: defaultContent,
         language: "",
-        expected: `${backticks}\n${contentText}\n${backticks}`,
+        expected: `${defaultFence}\n${defaultContent}\n${defaultFence}`,
     },
     {
         description: "the code block keeping the leading newline",
-        content: `\n${contentText}`,
+        content: `\n${defaultContent}`,
         language: "",
-        expected: `${backticks}\n\n${contentText}\n${backticks}`,
+        expected: `${defaultFence}\n\n${defaultContent}\n${defaultFence}`,
     },
     {
         description: "the code block with the language after the opening fence",
-        content: `${contentText}`,
+        content: defaultContent,
         language: "ts",
-        expected: `${backticks}ts\n${contentText}\n${backticks}`,
+        expected: `${defaultFence}ts\n${defaultContent}\n${defaultFence}`,
     },
     {
         description: "the code block without a language when it is undefined",
-        content: `${contentText}`,
+        content: defaultContent,
         language: undefined,
-        expected: `${backticks}\n${contentText}\n${backticks}`,
+        expected: `${defaultFence}\n${defaultContent}\n${defaultFence}`,
+    },
+    {
+        description:
+            "the code block with a fence longer than the longest backtick run",
+        content: contentWithBackticks,
+        language: "",
+        expected: `${longFence}\n${contentWithBackticks}\n${longFence}`,
     },
 ];
 
